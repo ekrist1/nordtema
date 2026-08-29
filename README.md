@@ -26,7 +26,7 @@ shape separately; every combination works.
 ## Install
 
 ```bash
-omarchy theme install https://github.com/ekrist1/omarchy-nordtema-theme
+omarchy theme install https://github.com/ekrist1/nordtema
 bash ~/.config/omarchy/themes/nordtema/install.sh
 ```
 
