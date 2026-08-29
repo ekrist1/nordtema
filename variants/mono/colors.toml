@@ -1,0 +1,36 @@
+# Nordtema — Mono
+# Neutral grayscale chrome with a single blood-moon red accent, sampled
+# from the blood-moon and storm-cabin wallpapers. ANSI colors are kept
+# barely-saturated so terminal output stays readable without adding hue
+# to the desktop.
+mode = "dark"
+
+accent    = "#a84a52"
+selection = "#2e2e2e"
+muted     = "#525252"
+
+background        = "#1a1a1a"
+dark_background   = "#151515"
+darker_background = "#0f0f0f"
+lighter_background = "#242424"
+
+foreground        = "#c6c6c6"
+dark_foreground   = "#7d7d7d"
+light_foreground  = "#d4d4d4"
+bright_foreground = "#e8e8e8"
+
+red     = "#b0666b"
+yellow  = "#a89878"
+orange  = "#a8836b"
+green   = "#8a9a8a"
+cyan    = "#7f9a9e"
+blue    = "#8290a3"
+magenta = "#9a8a9a"
+brown   = "#6b5f52"
+
+bright_red     = "#c47c81"
+bright_yellow  = "#bcab8c"
+bright_green   = "#9dad9d"
+bright_cyan    = "#93aeb2"
+bright_blue    = "#96a4b7"
+bright_magenta = "#ae9eae"

@@ -1,0 +1,68 @@
+#!/bin/bash
+
+# Swap the Nordtema background between its day and night counterpart.
+#
+# Usage: nordtema-daynight <sunset|sunrise>
+#   sunset  -> move a day background to its night counterpart
+#   sunrise -> move a night background back to its day counterpart
+#
+# Each variant ships a daynight.map of "day night" pairs. The switcher only
+# ever moves between the two halves of a pair, so a background picked by hand
+# from the image picker is left untouched. It is also a no-op unless a
+# Nordtema variant is the active theme.
+
+set -uo pipefail
+
+MODE="${1:-}"
+[[ $MODE == sunset || $MODE == sunrise ]] || {
+  echo "usage: nordtema-daynight <sunset|sunrise>" >&2
+  exit 2
+}
+
+STATE="$HOME/.local/state/omarchy/current"
+THEME_ROOT="$HOME/.config/omarchy/themes"
+SRC="${NORDTEMA_SRC:-$THEME_ROOT/nordtema}"
+
+CURRENT_THEME=$(cat "$STATE/theme.name" 2>/dev/null)
+[[ $CURRENT_THEME == nordtema || $CURRENT_THEME == nordtema-* ]] || exit 0
+
+case "$CURRENT_THEME" in
+nordtema) VARIANT=slate ;;
+*) VARIANT="${CURRENT_THEME#nordtema-}" ;;
+esac
+
+THEME_DIR="$THEME_ROOT/$CURRENT_THEME"
+BG_DIR="$THEME_DIR/backgrounds"
+
+# install.sh rewrites each variant's map into its theme directory with the
+# order prefixes the installed images actually carry. The shipped map under
+# variants/ uses bare names and is only a fallback for a hand-built theme.
+MAP="$THEME_DIR/daynight.map"
+[[ -f $MAP ]] || MAP="$SRC/variants/$VARIANT/daynight.map"
+[[ -f $MAP ]] || exit 0
+
+[[ -d $BG_DIR ]] || {
+  echo "nordtema-daynight: $BG_DIR not found" >&2
+  exit 1
+}
+
+CURRENT_BG=$(basename "$(readlink -f "$STATE/background" 2>/dev/null)" 2>/dev/null)
+[[ -n $CURRENT_BG ]] || exit 0
+
+TARGET=""
+while read -r day night; do
+  [[ -z $day || $day == \#* ]] && continue
+  if [[ $MODE == sunset && $CURRENT_BG == "$day" ]]; then
+    TARGET="$night"
+    break
+  elif [[ $MODE == sunrise && $CURRENT_BG == "$night" ]]; then
+    TARGET="$day"
+    break
+  fi
+done <"$MAP"
+
+# Already on the right side of the pair, or on a background outside every
+# pair. Either way, nothing to do.
+[[ -n $TARGET && -f $BG_DIR/$TARGET ]] || exit 0
+
+omarchy theme bg set "$BG_DIR/$TARGET"

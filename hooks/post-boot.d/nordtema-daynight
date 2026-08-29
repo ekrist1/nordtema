@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Start the Nordtema day/night background daemon at login, detached so it
+# outlives this hook shell. The daemon exits immediately when day/night
+# switching is disabled, so this is harmless either way.
+
+[[ -f "$HOME/.local/state/nordtema/daynight" ]] || exit 0
+
+setsid "$HOME/.config/omarchy/scripts/nordtema-daynight-daemon" </dev/null \
+  >>"$HOME/.local/state/omarchy/nordtema-daynight.log" 2>&1 &

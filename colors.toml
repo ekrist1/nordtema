@@ -1,0 +1,33 @@
+# Nordtema — Slate
+# Cool blue-gray, sampled from the rain-city and overcast-road wallpapers.
+mode = "dark"
+
+accent    = "#7fa8c9"
+selection = "#2b3542"
+muted     = "#4b5766"
+
+background        = "#171c24"
+dark_background   = "#12161d"
+darker_background = "#0d1016"
+lighter_background = "#232a34"
+
+foreground        = "#c2cad6"
+dark_foreground   = "#7a8697"
+light_foreground  = "#d0d7e1"
+bright_foreground = "#e2e7ee"
+
+red     = "#c07a84"
+yellow  = "#d3b184"
+orange  = "#c8926f"
+green   = "#8fae94"
+cyan    = "#7fb0b8"
+blue    = "#7fa8c9"
+magenta = "#a992b5"
+brown   = "#6d5a4c"
+
+bright_red     = "#d38f98"
+bright_yellow  = "#e5c69a"
+bright_green   = "#a3c2a8"
+bright_cyan    = "#95c4cb"
+bright_blue    = "#9abddb"
+bright_magenta = "#c0a8ca"

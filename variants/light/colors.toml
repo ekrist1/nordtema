@@ -1,0 +1,35 @@
+# Nordtema — Light
+# Cool snow-and-paper light mode, sampled from the snowfield and
+# nordic-ridge wallpapers. Still blue-gray, never cream, so it reads as
+# the same family as the dark variants.
+mode = "light"
+
+accent    = "#3d6690"
+selection = "#ccd6e2"
+muted     = "#a8b3c0"
+
+background        = "#f4f6f9"
+dark_background   = "#e9edf2"
+darker_background = "#dde3ea"
+lighter_background = "#e4e9f0"
+
+foreground        = "#1e242c"
+dark_foreground   = "#6b7684"
+light_foreground  = "#39414c"
+bright_foreground = "#12171d"
+
+red     = "#a8474f"
+yellow  = "#8f6b1f"
+orange  = "#a8622e"
+green   = "#4f7554"
+cyan    = "#2f7883"
+blue    = "#3d6690"
+magenta = "#8a4d76"
+brown   = "#6b4a33"
+
+bright_red     = "#8f3a41"
+bright_yellow  = "#7a5b1a"
+bright_green   = "#436447"
+bright_cyan    = "#28666f"
+bright_blue    = "#4c7aa8"
+bright_magenta = "#75405f"

@@ -1,0 +1,34 @@
+# Nordtema — Deep
+# Near-black with a cool violet-gray cast, sampled from the fog-forest
+# and wreck-at-dusk wallpapers. Built for OLED and night work.
+mode = "dark"
+
+accent    = "#8b93b8"
+selection = "#1c2029"
+muted     = "#3d4450"
+
+background        = "#0d0f14"
+dark_background   = "#090b0f"
+darker_background = "#060709"
+lighter_background = "#161a21"
+
+foreground        = "#b6bcc8"
+dark_foreground   = "#6b7280"
+light_foreground  = "#c6ccd6"
+bright_foreground = "#dde1e8"
+
+red     = "#c26b74"
+yellow  = "#cbae7e"
+orange  = "#c08a6b"
+green   = "#87a48d"
+cyan    = "#79a6b0"
+blue    = "#7d97c4"
+magenta = "#a98ab0"
+brown   = "#61503f"
+
+bright_red     = "#d5828a"
+bright_yellow  = "#dcc396"
+bright_green   = "#9cb9a2"
+bright_cyan    = "#8fbcc6"
+bright_blue    = "#94acd8"
+bright_magenta = "#bfa1c5"

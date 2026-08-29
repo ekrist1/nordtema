@@ -1,0 +1,240 @@
+#!/bin/bash
+
+# Nordtema control CLI.
+#
+#   nordtema variant list|set <name>|current
+#   nordtema bar     list|set <name>|current
+#   nordtema daynight enable|disable|toggle|status|apply
+#
+# Variants are installed as sibling Omarchy themes (nordtema, nordtema-deep,
+# nordtema-mono, nordtema-light) so they show up in the normal theme picker.
+# Bar styles are rendered into every variant, so switching variant keeps the
+# bar style you chose.
+
+set -euo pipefail
+
+THEME_ROOT="$HOME/.config/omarchy/themes"
+SRC="${NORDTEMA_SRC:-$THEME_ROOT/nordtema}"
+STATE_DIR="$HOME/.local/state/nordtema"
+BAR_STATE="$STATE_DIR/bar"
+DAEMON="$HOME/.config/omarchy/scripts/nordtema-daynight-daemon"
+SHELL_JSON="$HOME/.config/omarchy/shell.json"
+
+VARIANTS=(slate deep mono light)
+BARS=(solid floating compact vertical)
+
+die() {
+  echo "nordtema: $*" >&2
+  exit 1
+}
+
+# Variant "slate" is the base theme name; the rest are suffixed.
+theme_name_for() {
+  [[ $1 == slate ]] && echo "nordtema" || echo "nordtema-$1"
+}
+
+variant_for_theme() {
+  case "$1" in
+  nordtema) echo slate ;;
+  nordtema-*) echo "${1#nordtema-}" ;;
+  *) return 1 ;;
+  esac
+}
+
+is_variant() {
+  local v
+  for v in "${VARIANTS[@]}"; do [[ $v == "$1" ]] && return 0; done
+  return 1
+}
+
+is_bar() {
+  local b
+  for b in "${BARS[@]}"; do [[ $b == "$1" ]] && return 0; done
+  return 1
+}
+
+current_theme() {
+  cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null
+}
+
+# ---------------------------------------------------------------- rendering
+
+# Render a {{ token }} template against a variant's colors.toml. Only the
+# plain color tokens are supported; the bar templates deliberately avoid the
+# mix/gradient helpers so this stays a simple substitution.
+render_template() {
+  local tpl="$1" colors="$2"
+  local sed_script
+  sed_script=$(mktemp)
+
+  # colors.toml is flat `key = "value"`; comments and blanks are skipped.
+  while IFS= read -r line; do
+    [[ $line =~ ^[[:space:]]*# ]] && continue
+    [[ $line =~ ^[[:space:]]*([A-Za-z0-9_]+)[[:space:]]*=[[:space:]]*\"(.*)\"[[:space:]]*$ ]] || continue
+    printf 's|{{[[:space:]]*%s[[:space:]]*}}|%s|g\n' \
+      "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >>"$sed_script"
+  done <"$colors"
+
+  sed -f "$sed_script" "$tpl"
+  rm -f "$sed_script"
+}
+
+# Write one bar style's shell.<section>.toml files into a variant theme dir,
+# clearing any section files a previous style left behind.
+render_bar_into() {
+  local style="$1" dest="$2" colors="$3" tpl name
+  local style_dir="$SRC/bars/$style"
+
+  [[ -d $style_dir ]] || die "unknown bar style '$style'"
+  [[ -f $colors ]] || die "missing colors.toml for $dest"
+
+  rm -f "$dest"/shell.*.toml
+
+  shopt -s nullglob
+  for tpl in "$style_dir"/shell.*.tpl; do
+    name=$(basename "$tpl" .tpl).toml
+    render_template "$tpl" "$colors" >"$dest/$name"
+  done
+  shopt -u nullglob
+}
+
+# ------------------------------------------------------------------ shell.json
+
+# Patch only the keys a bar style owns, leaving the user's widget layout alone.
+apply_bar_json() {
+  local style="$1"
+  local meta="$SRC/bars/$style/bar.json"
+  local position transparent clock_vertical tmp
+
+  [[ -f $meta ]] || return 0
+  [[ -f $SHELL_JSON ]] || return 0
+
+  position=$(jq -r '.position' "$meta")
+  transparent=$(jq -r '.transparent' "$meta")
+  clock_vertical=$(jq -r '.clockVertical' "$meta")
+
+  tmp=$(mktemp)
+  jq --arg pos "$position" \
+    --argjson transparent "$transparent" \
+    --argjson vertical "$clock_vertical" '
+    .bar.position = $pos
+    | .bar.transparent = $transparent
+    | .bar.layout.center = ((.bar.layout.center // []) | map(
+        if .id == "omarchy.clock" then
+          if $vertical then . + {verticalFormat: "HH\n—\nmm"} else . end
+        else . end))
+  ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON" || rm -f "$tmp"
+}
+
+# ------------------------------------------------------------------- commands
+
+cmd_variant() {
+  case "${1:-current}" in
+  list)
+    local v cur
+    cur=$(variant_for_theme "$(current_theme)" 2>/dev/null || true)
+    for v in "${VARIANTS[@]}"; do
+      [[ $v == "$cur" ]] && echo "* $v" || echo "  $v"
+    done
+    ;;
+  current)
+    variant_for_theme "$(current_theme)" 2>/dev/null || echo "none"
+    ;;
+  set)
+    local v="${2:-}"
+    is_variant "$v" || die "unknown variant '$v' (have: ${VARIANTS[*]})"
+    omarchy theme set "$(theme_name_for "$v")"
+    ;;
+  *) die "usage: nordtema variant list|current|set <name>" ;;
+  esac
+}
+
+cmd_bar() {
+  case "${1:-current}" in
+  list)
+    local b cur
+    cur=$(cat "$BAR_STATE" 2>/dev/null || echo solid)
+    for b in "${BARS[@]}"; do
+      [[ $b == "$cur" ]] && echo "* $b" || echo "  $b"
+    done
+    ;;
+  current)
+    cat "$BAR_STATE" 2>/dev/null || echo solid
+    ;;
+  set)
+    local style="${2:-}" v dir
+    is_bar "$style" || die "unknown bar style '$style' (have: ${BARS[*]})"
+
+    # Render into every installed variant so the style survives a variant
+    # switch, then re-apply the active theme to pick it up.
+    for v in "${VARIANTS[@]}"; do
+      dir="$THEME_ROOT/$(theme_name_for "$v")"
+      [[ -d $dir ]] || continue
+      render_bar_into "$style" "$dir" "$SRC/variants/$v/colors.toml"
+    done
+
+    mkdir -p "$STATE_DIR"
+    echo "$style" >"$BAR_STATE"
+
+    apply_bar_json "$style"
+
+    local cur
+    cur=$(current_theme)
+    if [[ $cur == nordtema* ]]; then
+      OMARCHY_THEME_SKIP_BACKGROUND=1 omarchy theme set "$cur"
+    fi
+    echo "Bar style set to $style."
+    ;;
+  *) die "usage: nordtema bar list|current|set <name>" ;;
+  esac
+}
+
+cmd_daynight() {
+  case "${1:-status}" in
+  enable)
+    [[ -x $DAEMON ]] || die "day/night helper is not installed; run install.sh"
+    mkdir -p "$STATE_DIR" "$HOME/.local/state/omarchy"
+    touch "$STATE_DIR/daynight"
+    # The daemon takes a flock of its own, so a double start is harmless; this
+    # check just avoids the noise.
+    if ! pgrep -f "$DAEMON" >/dev/null 2>&1; then
+      setsid "$DAEMON" </dev/null \
+        >>"$HOME/.local/state/omarchy/nordtema-daynight.log" 2>&1 &
+      disown
+    fi
+    echo "Day/night background switching enabled."
+    ;;
+  disable)
+    rm -f "$STATE_DIR/daynight"
+    pkill -f "$DAEMON" >/dev/null 2>&1 || true
+    echo "Day/night background switching disabled."
+    ;;
+  toggle)
+    [[ -f $STATE_DIR/daynight ]] && cmd_daynight disable || cmd_daynight enable
+    ;;
+  status)
+    # Exit status is what the menu's `checked` condition reads.
+    [[ -f $STATE_DIR/daynight ]]
+    ;;
+  apply)
+    "$HOME/.config/omarchy/scripts/nordtema-daynight" "${2:-}"
+    ;;
+  *) die "usage: nordtema daynight enable|disable|toggle|status|apply" ;;
+  esac
+}
+
+case "${1:-}" in
+variant) shift; cmd_variant "$@" ;;
+bar) shift; cmd_bar "$@" ;;
+daynight) shift; cmd_daynight "$@" ;;
+*)
+  cat <<USAGE
+Usage: nordtema <command>
+
+  variant list | current | set <slate|deep|mono|light>
+  bar     list | current | set <solid|floating|compact|vertical>
+  daynight enable | disable | toggle | status
+USAGE
+  [[ -n ${1:-} ]] && exit 1 || exit 0
+  ;;
+esac
