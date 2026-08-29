@@ -1,5 +1,5 @@
 background       = "{{ background }}"
-background-alpha = 0.90
+background-alpha = 1.0
 text             = "{{ foreground }}"
 border           = "hyprland.active-border-foreground"
 border-alpha     = 1.0
