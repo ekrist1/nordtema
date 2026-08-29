@@ -21,7 +21,7 @@ DAEMON="$HOME/.config/omarchy/scripts/nordtema-daynight-daemon"
 SHELL_JSON="$HOME/.config/omarchy/shell.json"
 
 VARIANTS=(slate deep mono light)
-BARS=(solid floating compact vertical)
+BARS=(solid floating compact vertical dock)
 
 die() {
   echo "nordtema: $*" >&2
@@ -232,7 +232,7 @@ daynight) shift; cmd_daynight "$@" ;;
 Usage: nordtema <command>
 
   variant list | current | set <slate|deep|mono|light>
-  bar     list | current | set <solid|floating|compact|vertical>
+  bar     list | current | set <solid|floating|compact|vertical|dock>
   daynight enable | disable | toggle | status
 USAGE
   [[ -n ${1:-} ]] && exit 1 || exit 0

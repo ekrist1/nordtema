@@ -5,7 +5,7 @@
 <h1 align="center">Nordtema</h1>
 
 <p align="center">
-  <em>A cold, quiet theme for <a href="https://omarchy.org/">Omarchy</a> 4 — four palettes, four bar styles, and backgrounds that follow the sun.</em>
+  <em>A cold, quiet theme for <a href="https://omarchy.org/">Omarchy</a> 4 — four palettes, five bar styles, and backgrounds that follow the sun.</em>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@ the terminal and the window borders sit *inside* the picture instead of on top
 of it.
 
 It ships four variants that share a family resemblance — three dark, one light
-— and four bar styles that are independent of them. Pick a palette and a bar
+— and five bar styles that are independent of them. Pick a palette and a bar
 shape separately; every combination works.
 
 ## Install
@@ -72,9 +72,19 @@ stay readable. Only the accent is fully saturated.
 | **Floating** | Transparent bar, translucent popups, menu and launcher. |
 | **Compact** | Thinner bar, smaller type, tighter spacing. |
 | **Vertical** | Bar down the left edge, with a stacked clock. |
+| **Dock** | Transparent bar along the bottom edge, taller and roomier. |
 
 A bar style is rendered into *every* variant when you set it, so switching
 palette keeps the bar shape you chose.
+
+**Dock** is worth a word on what it is and isn't. Omarchy's bar anchors to both
+ends of its axis and exposes no margin or corner radius, so a detached,
+rounded, content-width dock is not something a theme can configure — that would
+take a replacement bar plugin. What Dock does instead is drop the bar to the
+bottom edge, make it transparent, and give it height and breathing room, so the
+widgets read as floating along the bottom of the wallpaper rather than sitting
+in a bar. Transparency also switches the shell to its auto-contrast bar text,
+so the widgets stay legible over a light or busy background.
 
 ## Using it
 
@@ -84,7 +94,7 @@ Everything is under **Super + Space → Style → Nordtema**:
 Style
 └── Nordtema
     ├── Variant                Slate · Deep · Mono · Light
-    ├── Bar Style              Solid · Floating · Compact · Vertical
+    ├── Bar Style              Solid · Floating · Compact · Vertical · Dock
     └── Day / Night Backgrounds
 ```
 

@@ -90,7 +90,7 @@ for variant in slate deep mono light; do
     -fill "$fg" -annotate +40+404 "  background  $bg" \
     -fill "$fg" -annotate +40+444 "  foreground  $fg" \
     -fill "$accent" -annotate +40+484 "  accent      $accent" \
-    -fill "$dim" -annotate +40+536 "  $count wallpapers · 4 bar styles · day/night" \
+    -fill "$dim" -annotate +40+536 "  $count wallpapers · 5 bar styles · day/night" \
     "$card"
 
   # The bar is built as its own layer. Drawing it inline would leave it sharing
