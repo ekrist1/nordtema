@@ -8,7 +8,7 @@
 #   * registers Deep, Mono and Light as sibling themes, so they appear in the
 #     normal Omarchy theme picker and the theme-cycle keybind
 #   * renders the chosen bar style into every variant
-#   * adds a "Nordtema" section to the Omarchy menu under Style
+#   * adds a "Nordtema" section to the Omarchy menu
 #   * installs the day/night background helper and its post-boot hook
 #
 # Safe to re-run: every step replaces what it wrote last time and nothing else.
@@ -19,6 +19,7 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 THEME_ROOT="$HOME/.config/omarchy/themes"
 SCRIPTS_DIR="$HOME/.config/omarchy/scripts"
 MENU_FILE="$HOME/.config/omarchy/extensions/omarchy-menu.jsonc"
+DEFAULT_MENU="${OMARCHY_PATH:-/usr/share/omarchy}/default/omarchy/omarchy-menu.jsonc"
 STATE_DIR="$HOME/.local/state/nordtema"
 LOCAL_BIN="$HOME/.local/bin"
 NORDTEMA="$SRC/bin/nordtema"
@@ -146,33 +147,46 @@ fi
 
 # ------------------------------------------------------------- menu entries
 # The block is delimited so a re-run replaces it rather than stacking copies.
+menu_parent=appearance
+menu_label=Appearance
+if grep -Eq '^[[:space:]]*"style"[[:space:]]*:' "$DEFAULT_MENU" 2>/dev/null; then
+  menu_parent=style
+  menu_label=Style
+fi
+
 if [[ -f $MENU_FILE ]]; then
-  stripped=$(mktemp)
-  merged=$(mktemp)
+  menu_target=$(readlink -f "$MENU_FILE")
+  merged=$(mktemp "$menu_target.XXXXXX")
 
-  awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
-    index($0, b) { skip = 1 }
-    !skip { print }
-    index($0, e) { skip = 0 }
-  ' "$MENU_FILE" >"$stripped"
-
-  # Insert just above the object's closing brace, the last line that is one.
-  close_line=$(grep -n '^[[:space:]]*}[[:space:]]*$' "$stripped" | tail -1 | cut -d: -f1)
-
-  if [[ -n $close_line ]]; then
-    head -n "$((close_line - 1))" "$stripped" >"$merged"
-    printf '%s\n' "$BEGIN_MARK" >>"$merged"
-    cat "$SRC/menu/nordtema.jsonc" >>"$merged"
-    printf '%s\n' "$END_MARK" >>"$merged"
-    tail -n +"$close_line" "$stripped" >>"$merged"
-    mv "$merged" "$MENU_FILE"
-    say "menu entries under Style -> Nordtema"
+  # Prepend to the object so existing entries do not need a trailing comma.
+  if awk -v b="$BEGIN_MARK" -v e="$END_MARK" -v parent="$menu_parent" \
+    -v entries="$SRC/menu/nordtema.jsonc" '
+    $0 == b { skip = 1; next }
+    $0 == e { skip = 0; next }
+    skip { next }
+    !inserted && match($0, /^[[:space:]]*\{/) {
+      rest = substr($0, RLENGTH + 1)
+      print substr($0, 1, RLENGTH)
+      print b
+      while ((getline entry < entries) > 0) {
+        sub(/^  "appearance\./, "  \"" parent ".", entry)
+        print entry
+      }
+      close(entries)
+      print e
+      if (rest != "") print rest
+      inserted = 1
+      next
+    }
+    { print }
+    END { if (!inserted) exit 1 }
+  ' "$menu_target" >"$merged"; then
+    mv "$merged" "$menu_target"
+    say "menu entries under $menu_label -> Nordtema"
   else
-    say "warning: no closing brace found in $MENU_FILE; skipped menu entries"
-    say "         add the contents of menu/nordtema.jsonc by hand"
+    say "warning: could not find the menu object in $MENU_FILE; skipped menu entries"
     rm -f "$merged"
   fi
-  rm -f "$stripped"
 else
   say "warning: $MENU_FILE not found; skipped menu entries"
 fi
@@ -183,11 +197,11 @@ bar_style=$(cat "$STATE_DIR/bar" 2>/dev/null || echo solid)
 NORDTEMA_SRC="$SRC" "$NORDTEMA" bar set "$bar_style" >/dev/null
 say "bar style: $bar_style"
 
-cat <<'DONE'
+cat <<DONE
 
 Nordtema installed.
 
-  Super + Space  ->  Style  ->  Nordtema      variants, bar styles, day/night
+  Omarchy menu  ->  $menu_label  ->  Nordtema      variants, bar styles, day/night
   nordtema variant set deep                   or from the terminal
 
 Variants are themes in their own right, so they also show up in the theme

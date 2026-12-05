@@ -77,21 +77,18 @@ stay readable. Only the accent is fully saturated.
 A bar style is rendered into *every* variant when you set it, so switching
 palette keeps the bar shape you chose.
 
-**Dock** is worth a word on what it is and isn't. Omarchy's bar anchors to both
-ends of its axis and exposes no margin or corner radius, so a detached,
-rounded, content-width dock is not something a theme can configure — that would
-take a replacement bar plugin. What Dock does instead is drop the bar to the
-bottom edge, make it transparent, and give it height and breathing room, so the
-widgets read as floating along the bottom of the wallpaper rather than sitting
-in a bar. Transparency also switches the shell to its auto-contrast bar text,
-so the widgets stay legible over a light or busy background.
+The **Dock** style moves Omarchy's menu bar to the bottom edge, makes it
+transparent, and gives its widgets more room. The shell adjusts the text
+color for legibility over the wallpaper.
 
 ## Using it
 
-Everything is under **Super + Space → Style → Nordtema**:
+Open the **Omarchy menu → Appearance → Nordtema**. On earlier Omarchy 4
+releases, the section is called **Style**. Rerun `install.sh` after updating
+Nordtema to refresh the menu entries and reapply your selected bar style.
 
 ```
-Style
+Appearance
 └── Nordtema
     ├── Variant                Slate · Deep · Mono · Light
     ├── Bar Style              Solid · Floating · Compact · Vertical · Dock

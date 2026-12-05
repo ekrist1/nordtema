@@ -104,7 +104,7 @@ render_bar_into() {
 apply_bar_json() {
   local style="$1"
   local meta="$SRC/bars/$style/bar.json"
-  local position transparent clock_vertical tmp
+  local position transparent clock_vertical has_background=false target tmp
 
   [[ -f $meta ]] || return 0
   [[ -f $SHELL_JSON ]] || return 0
@@ -113,17 +113,37 @@ apply_bar_json() {
   transparent=$(jq -r '.transparent' "$meta")
   clock_vertical=$(jq -r '.clockVertical' "$meta")
 
-  tmp=$(mktemp)
-  jq --arg pos "$position" \
+  # Omarchy's background setting takes precedence over the legacy boolean.
+  if omarchy bar background >/dev/null 2>&1; then
+    has_background=true
+  fi
+
+  target=$(readlink -f "$SHELL_JSON")
+  tmp=$(mktemp "$target.XXXXXX")
+  if jq --arg pos "$position" \
     --argjson transparent "$transparent" \
+    --argjson has_background "$has_background" \
     --argjson vertical "$clock_vertical" '
     .bar.position = $pos
-    | .bar.transparent = $transparent
-    | .bar.layout.center = ((.bar.layout.center // []) | map(
-        if .id == "omarchy.clock" then
-          if $vertical then . + {verticalFormat: "HH\n—\nmm"} else . end
-        else . end))
-  ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON" || rm -f "$tmp"
+    | if $has_background then
+        .bar.background = (if $transparent then "none" else "opaque" end)
+        | del(.bar.transparent)
+      else
+        .bar.transparent = $transparent
+      end
+    | if $vertical and (.bar.layout.center | type == "array") then
+        .bar.layout.center |= map(
+          if . == "omarchy.clock" then {id: .}
+          else . end
+          | if type == "object" and .id == "omarchy.clock" then
+              .verticalFormat = "HH\n—\nmm"
+            else . end)
+      else . end
+  ' "$target" >"$tmp" && mv "$tmp" "$target"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  die "could not update $SHELL_JSON"
 }
 
 # ------------------------------------------------------------------- commands
@@ -173,9 +193,6 @@ cmd_bar() {
       render_bar_into "$style" "$dir" "$SRC/variants/$v/colors.toml"
     done
 
-    mkdir -p "$STATE_DIR"
-    echo "$style" >"$BAR_STATE"
-
     apply_bar_json "$style"
 
     local cur
@@ -183,6 +200,9 @@ cmd_bar() {
     if [[ $cur == nordtema* ]]; then
       OMARCHY_THEME_SKIP_BACKGROUND=1 omarchy theme set "$cur"
     fi
+
+    mkdir -p "$STATE_DIR"
+    echo "$style" >"$BAR_STATE"
     echo "Bar style set to $style."
     ;;
   *) die "usage: nordtema bar list|current|set <name>" ;;
